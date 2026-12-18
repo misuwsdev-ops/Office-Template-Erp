@@ -4484,11 +4484,13 @@
         <h3 class="w-sec-title">2 · Top-Level System Modules (Grant / Revoke Access)</h3>
         <div class="perm-chip-grid">
           ${[
-            ['blade', ' Wiper Blades Planner'],
-            ['rubber', '〰 Wiper Rubber Module'],
-            ['fuse', ' Fuse Production Planner'],
-            ['purchasedesk', ' Purchase'],
-            ['users', ' User Management (Admin)']
+            ['blade', 'Wiper Blades Planner'],
+            ['rubber', 'Wiper Rubber Module'],
+            ['fuse', 'Fuse Production Planner'],
+            ['purchasedesk', 'Purchase Management'],
+            ['store', 'Store & Inventory'],
+            ['wms', 'Warehouse & Fulfilment (WMS)'],
+            ['users', 'User Management (Admin)']
           ].map(([mId, mLbl]) => `
             <label class="perm-check-box">
               <input type="checkbox" class="ed-app-mod" value="${mId}" ${appMods.has(mId) ? 'checked' : ''} />
@@ -4525,6 +4527,153 @@
             </label>`).join('')}
         </div>
       </div>
+
+      ${(() => {
+        const mp = u.modulePermissions || {};
+        const dp = u.departmentPermissions || {};
+        const DETAIL_MODULES = [
+          {
+            key: 'store', title: 'Store & Inventory Authorities',
+            perms: [
+              ['view_store', 'View Store & Live Stock'],
+              ['manage_master', 'Material Master Add / Edit / Rate Update'],
+              ['delete_master', 'Material Master Delete / Clear'],
+              ['post_inward', 'Gate Entry & Material Inward (GRN)'],
+              ['post_qc', 'Quality Inspection (QC Release / Reject)'],
+              ['post_issue', 'Material Issue & Stock Reservation'],
+              ['raise_indent', 'Raise Material Indents'],
+              ['approve_indent', 'Approve Material Indents'],
+              ['post_return', 'Material Return & Supplier RTV'],
+              ['post_transfer', 'Direct Material Transfer & Inter-WH Transfer'],
+              ['view_transfer_ledger', 'View & Print Material Transfer Ledger'],
+              ['post_consumption', 'Department Material Consumption'],
+              ['post_adjustment', 'Stock Audit & Physical Adjustment'],
+              ['post_scrap', 'Scrap Generation & Disposal'],
+              ['post_reversal', 'Post Transaction Reversals'],
+              ['view_finance', 'View Inventory Valuation & Master Rates'],
+              ['view_reports', 'View & Print PO Pending / Store Reports']
+            ]
+          },
+          {
+            key: 'wms', title: 'Warehouse & Fulfilment (WMS) Authorities',
+            perms: [
+              ['view_fg', 'View FG Command & Live FG Stock'],
+              ['prod_qc', 'Production Batch & QC Clearance'],
+              ['fg_receipt', 'FG Warehouse Receipt & Bin Putaway'],
+              ['packing', 'Packing Entry & Carton QR'],
+              ['order_alloc', 'Customer Orders & FIFO Allocation'],
+              ['final_dispatch', 'Final Dispatch & Loading'],
+              ['gate_pass', 'Outward FG Gate Pass & Delivery Confirm'],
+              ['wms_reports', 'WMS & Dispatch Reports / Export']
+            ]
+          },
+          {
+            key: 'quality', title: 'Quality & Tool Room Authorities',
+            perms: [
+              ['view_qc', 'View Quality Dashboards & Logs'],
+              ['batch_clearance', 'Batch Quality Clearance'],
+              ['shopfloor_qc', 'Shopfloor Hourly Quality Entry'],
+              ['rejection_approve', 'Rejection & Scrap Approval'],
+              ['toolroom_edit', 'Tool Room & Breakdown Management']
+            ]
+          },
+          {
+            key: 'gate', title: 'Gate & Security Authorities',
+            perms: [
+              ['inward_gate', 'Inward Material Gate Entry'],
+              ['outward_gate', 'Outward FG Gate Pass Verification'],
+              ['vehicle_verify', 'Vehicle, Driver & Seal Verification'],
+              ['exit_confirm', 'Final Security Exit Confirmation'],
+              ['gate_reports', 'Security Exit & Gate Audit Reports']
+            ]
+          },
+          {
+            key: 'admin', title: 'Administration & Governance Authorities',
+            perms: [
+              ['manage_users', 'Create / Edit Users & Permissions'],
+              ['force_logout', 'Force Logout & Unlock Accounts'],
+              ['view_audit', 'View Immutable Audit Logs'],
+              ['manage_settings', 'System Settings, Departments & Masters'],
+              ['backup_restore', 'Backup Export & Data Restoration']
+            ]
+          }
+        ];
+        const DEPARTMENTS_LIST = [
+          'Production', 'Purchase', 'Store & Inventory', 'Warehouse & Dispatch',
+          'Quality', 'Maintenance', 'Packing', 'Gate & Security',
+          'Management', 'IT & Infrastructure', 'Operations', 'Manufacturing',
+          'Administration', 'Finance & Accounts'
+        ];
+        return `
+        <div class="w-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <h3 class="w-sec-title" style="margin:0;">3B · Detailed Module-Wise Authorization Matrix</h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn-green" id="edModPermsGrantAll">Grant All Module Rights</button>
+              <button type="button" class="btn-red" id="edModPermsClearAll">Clear All Module Rights</button>
+            </div>
+          </div>
+          ${DETAIL_MODULES.map(mod => {
+            const curMod = mp[mod.key] || {};
+            return `
+              <div style="border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px;background:#FBFCFC;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+                  <strong style="font-family:'Saira Condensed',sans-serif;font-size:14.5px;text-transform:uppercase;letter-spacing:0.6px;color:var(--ink);">${mod.title}</strong>
+                  <div style="display:flex;gap:5px;">
+                    <button type="button" class="btn-steel" style="padding:3px 8px;font-size:11px;" data-modperm-all="${mod.key}">Select All</button>
+                    <button type="button" class="btn-red" style="padding:3px 8px;font-size:11px;" data-modperm-none="${mod.key}">Clear</button>
+                  </div>
+                </div>
+                <div class="perm-chip-grid">
+                  ${mod.perms.map(([pKey, pLbl]) => {
+                    const checked = curMod[pKey] !== undefined ? Boolean(curMod[pKey]) : isAdm;
+                    return `<label class="perm-check-box"><input type="checkbox" class="ed-mod-perm" data-mkey="${mod.key}" data-pkey="${pKey}" ${checked ? 'checked' : ''} /><span>${pLbl}</span></label>`;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="w-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <h3 class="w-sec-title" style="margin:0;">3C · Department-Wise Detailed Authorization List</h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn-green" id="edDeptPermsGrantAll">Grant All Departments</button>
+              <button type="button" class="btn-steel" id="edDeptPermsViewAll">View-Only All Depts</button>
+              <button type="button" class="btn-red" id="edDeptPermsClearAll">Clear All Depts</button>
+            </div>
+          </div>
+          <div style="max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;">
+            <table class="uc-table">
+              <thead>
+                <tr>
+                  <th>Department</th>
+                  <th>View Access</th>
+                  <th>Create / Entry</th>
+                  <th>Approve / Verify</th>
+                  <th>Reports &amp; Print</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${DEPARTMENTS_LIST.map(dept => {
+                  const isUserDept = String(u.department || '').toLowerCase() === dept.toLowerCase();
+                  const curD = dp[dept] || { view: isAdm || isUserDept, entry: isAdm || isUserDept, approve: isAdm, report: isAdm || isUserDept };
+                  return `
+                    <tr>
+                      <td><strong>${escapeHtml(dept)}</strong>${isUserDept ? ' <span class="tag-pill" style="background:#E3F2FD;color:#1565C0;">PRIMARY</span>' : ''}</td>
+                      <td><input type="checkbox" class="ed-dept-v" data-dept="${escapeHtml(dept)}" ${curD.view ? 'checked' : ''} /></td>
+                      <td><input type="checkbox" class="ed-dept-e" data-dept="${escapeHtml(dept)}" ${curD.entry ? 'checked' : ''} /></td>
+                      <td><input type="checkbox" class="ed-dept-a" data-dept="${escapeHtml(dept)}" ${curD.approve ? 'checked' : ''} /></td>
+                      <td><input type="checkbox" class="ed-dept-r" data-dept="${escapeHtml(dept)}" ${curD.report ? 'checked' : ''} /></td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        `;
+      })()}
 
       <div class="w-card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
@@ -4634,6 +4783,26 @@
     $('edWiperRevokeAll').onclick = () => {
       document.querySelectorAll('.ed-w-v, .ed-w-e, .ed-w-d').forEach(cb =>cb.checked = false);
     };
+    if ($('edModPermsGrantAll')) $('edModPermsGrantAll').onclick = () => document.querySelectorAll('.ed-mod-perm').forEach(cb => cb.checked = true);
+    if ($('edModPermsClearAll')) $('edModPermsClearAll').onclick = () => document.querySelectorAll('.ed-mod-perm').forEach(cb => cb.checked = false);
+    document.querySelectorAll('[data-modperm-all]').forEach(btn => {
+      btn.onclick = () => {
+        const mk = btn.getAttribute('data-modperm-all');
+        document.querySelectorAll(`.ed-mod-perm[data-mkey="${mk}"]`).forEach(cb => cb.checked = true);
+      };
+    });
+    document.querySelectorAll('[data-modperm-none]').forEach(btn => {
+      btn.onclick = () => {
+        const mk = btn.getAttribute('data-modperm-none');
+        document.querySelectorAll(`.ed-mod-perm[data-mkey="${mk}"]`).forEach(cb => cb.checked = false);
+      };
+    });
+    if ($('edDeptPermsGrantAll')) $('edDeptPermsGrantAll').onclick = () => document.querySelectorAll('.ed-dept-v, .ed-dept-e, .ed-dept-a, .ed-dept-r').forEach(cb => cb.checked = true);
+    if ($('edDeptPermsViewAll')) $('edDeptPermsViewAll').onclick = () => {
+      document.querySelectorAll('.ed-dept-v, .ed-dept-r').forEach(cb => cb.checked = true);
+      document.querySelectorAll('.ed-dept-e, .ed-dept-a').forEach(cb => cb.checked = false);
+    };
+    if ($('edDeptPermsClearAll')) $('edDeptPermsClearAll').onclick = () => document.querySelectorAll('.ed-dept-v, .ed-dept-e, .ed-dept-a, .ed-dept-r').forEach(cb => cb.checked = false);
 
     $('ucSaveAllBtn').onclick = async () => {
       const spmsRole = $('edSpmsRole').value;
@@ -4664,6 +4833,30 @@
         seePricing: $('edCpSeePrice').checked,
         writeCommercial: $('edCpWriteComm').checked
       };
+
+      const newModPerms = {};
+      document.querySelectorAll('.ed-mod-perm').forEach(cb => {
+        const mk = cb.getAttribute('data-mkey');
+        const pk = cb.getAttribute('data-pkey');
+        if (!newModPerms[mk]) newModPerms[mk] = {};
+        newModPerms[mk][pk] = Boolean(cb.checked);
+      });
+      u.modulePermissions = newModPerms;
+
+      const newDeptPerms = {};
+      document.querySelectorAll('.ed-dept-v').forEach(cb => {
+        const dName = cb.getAttribute('data-dept');
+        const eCb = document.querySelector(`.ed-dept-e[data-dept="${dName}"]`);
+        const aCb = document.querySelector(`.ed-dept-a[data-dept="${dName}"]`);
+        const rCb = document.querySelector(`.ed-dept-r[data-dept="${dName}"]`);
+        newDeptPerms[dName] = {
+          view: Boolean(cb.checked || (eCb && eCb.checked) || (aCb && aCb.checked)),
+          entry: Boolean(eCb && eCb.checked),
+          approve: Boolean(aCb && aCb.checked),
+          report: Boolean(rCb && rCb.checked)
+        };
+      });
+      u.departmentPermissions = newDeptPerms;
 
       const newTabRights = {};
       document.querySelectorAll('.ed-w-v').forEach(cb => {
@@ -4825,6 +5018,9 @@
   function canPerform(action, userObj) {
     const role = mapErpUserToStoreRole(userObj);
     if (role === STORE_ROLES.ADMIN || role === STORE_ROLES.MANAGEMENT) return true;
+    if (userObj && userObj.modulePermissions && userObj.modulePermissions.store && typeof userObj.modulePermissions.store[action] === 'boolean') {
+      return userObj.modulePermissions.store[action];
+    }
     const matrix = {
       view_store: [STORE_ROLES.STORE_MANAGER, STORE_ROLES.STOREKEEPER, STORE_ROLES.PURCHASE, STORE_ROLES.PRODUCTION, STORE_ROLES.QUALITY, STORE_ROLES.MAINTENANCE, STORE_ROLES.PACKING, STORE_ROLES.DISPATCH, STORE_ROLES.FINANCE, STORE_ROLES.AUDITOR],
       view_finance: [STORE_ROLES.FINANCE, STORE_ROLES.AUDITOR],
@@ -4951,6 +5147,9 @@
           name: ext.name || existing.name || 'Material',
           uom: ext.uom || existing.uom || 'Nos',
           category: ext.category || existing.category || 'Raw Material',
+          gst: ext.gst !== undefined ? num(ext.gst) : num(existing.gst !== undefined ? existing.gst : 18),
+          gstRate: ext.gst !== undefined ? num(ext.gst) : num(existing.gst !== undefined ? existing.gst : 18),
+          rate: ext.standardCost !== undefined ? num(ext.standardCost) : num(existing.standardCost),
           standardCost: ext.standardCost !== undefined ? num(ext.standardCost) : num(existing.standardCost),
           minStock: ext.minStock !== undefined ? num(ext.minStock) : num(existing.minStock),
           maxStock: ext.maxStock !== undefined ? num(ext.maxStock) : num(existing.maxStock),
@@ -5033,8 +5232,13 @@
         connItem.name = entry.name;
         connItem.category = entry.category;
         connItem.uom = entry.uom;
+        connItem.gst = entry.gst;
+        connItem.gstRate = entry.gst;
         connItem.rate = entry.standardCost;
         connItem.standardCost = entry.standardCost;
+        connItem.itemMasterPrice = entry.standardCost;
+        connItem.standardPrice = entry.standardCost;
+        connItem.defaultRate = entry.standardCost;
         connItem.defaultWarehouse = entry.defaultWarehouse;
         connItem.defaultLocation = entry.defaultLocation;
       }
@@ -5417,6 +5621,12 @@
         defectReason: payload.defectReason || '',
         fromDeptHeld: Boolean(payload.fromDeptHeld),
         destination: payload.destination || payload.department || '',
+        transferSlipNo: payload.transferSlipNo || '',
+        directTransfer: Boolean(payload.directTransfer),
+        receivedBy: String(payload.receivedBy || '').trim(),
+        handedOverBy: String(payload.handedOverBy || (userObj && (userObj.fullName || userObj.username)) || '').trim(),
+        transferMode: payload.transferMode || '',
+        vehicleRef: String(payload.vehicleRef || '').trim(),
         remarks: String(payload.remarks || '').trim(),
         postedBy: (userObj && (userObj.fullName || userObj.username)) || payload.postedBy || 'System',
         approvedBy: payload.approvedBy || '',
@@ -5909,6 +6119,7 @@
     { key: 'indent', label: 'Material Indent', group: 'Outward' },
     { key: 'return', label: 'Material Return', group: 'Outward' },
     { key: 'transfer', label: 'Stock Transfer', group: 'Inventory' },
+    { key: 'transfer-ledger', label: 'Material Transfer Ledger', group: 'Inventory' },
     { key: 'production-mat', label: 'Production Material Mgmt', group: 'Departments' },
     { key: 'maintenance-store', label: 'Maintenance Store', group: 'Departments' },
     { key: 'packing-mat', label: 'Packing Material Mgmt', group: 'Departments' },
@@ -6098,9 +6309,10 @@
             <p class="uws-st-subtitle">Real-time company-wide stock control across Inward, QC, Warehouses, Departments, Finished Goods, and Dispatches.</p>
           </div>
           <div class="uws-st-hero-actions">
+            <button type="button" class="uws-st-btn uws-st-btn-primary" data-action="open-direct-transfer" style="background:#2E7D46;border-color:#2E7D46;">+ Direct Material Transfer</button>
+            <button type="button" class="uws-st-btn uws-st-btn-steel" data-sub="transfer-ledger">Transfer Ledger</button>
             <button type="button" class="uws-st-btn uws-st-btn-primary" data-sub="inward">Record Material Inward</button>
-            <button type="button" class="uws-st-btn uws-st-btn-steel" data-sub="issue">Issue Material</button>
-            <button type="button" class="uws-st-btn uws-st-btn-secondary" data-sub="traceability">Material 360 Search</button>
+            <button type="button" class="uws-st-btn uws-st-btn-secondary" data-sub="reports">PO Pending Report</button>
           </div>
         </div>
 
@@ -6317,7 +6529,8 @@
             <label>Category<select name="category"><option>Raw Material</option><option>Components</option><option>Consumables</option><option>Packing Material</option><option>Maintenance Spares</option><option>Finished Goods</option></select></label>
             <label>Part Number<input name="partNumber" placeholder="Part No / Drawing Ref" /></label>
             <label>UOM<input name="uom" value="Nos" /></label>
-            <label>Standard Cost (INR)<input name="standardCost" type="number" step="0.01" value="0" /></label>
+            <label>Master Rate (₹) *<input name="standardCost" type="number" step="0.01" min="0" value="0" placeholder="Auto-synced to Purchase Item Master" /></label>
+            <label>GST %<input name="gst" type="number" step="0.01" min="0" max="100" value="18" /></label>
             <label>Opening Stock<input name="openingStock" type="number" step="0.01" min="0" value="0" /></label>
             <label>Default Warehouse<select name="defaultWarehouse">${renderWarehouseOptions(eng.state.warehouses)}</select></label>
             <label>Default Bin Location<input name="defaultLocation" value="Zone A / Rack 01 / Shelf 01 / Bin 01" /></label>
@@ -6328,22 +6541,26 @@
             <label><input type="checkbox" name="serialTracking" /> Serial Tracking</label>
             <label><input type="checkbox" name="expiryTracking" /> Expiry Tracking</label>
           </div>
-          <button type="submit" class="uws-st-btn uws-st-btn-primary">Save Material Master</button>
+          <button type="submit" class="uws-st-btn uws-st-btn-primary">Save Material Master &amp; Sync Rate</button>
         </form>` : ''}
 
         <div class="uws-st-panel">
           <div class="uws-st-table-wrap">
             <table class="uws-st-table" data-ent-enhanced="1">
-              <thead><tr><th>Code</th><th>Name</th><th>Category</th><th>UOM</th><th class="num">Opening Stock</th><th class="num">In Stock</th><th class="num">Out Stock</th><th class="num">Balance Stock</th><th>Default Location</th><th>Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Code</th><th>Name</th><th>Category</th><th>UOM</th><th class="num">Master Rate (₹)</th><th class="num">GST %</th><th class="num">Opening Stock</th><th class="num">In Stock</th><th class="num">Out Stock</th><th class="num">Balance Stock</th><th>Default Location</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody>
                 ${mats.length ? mats.map(m => {
                   const st = computeMaterialStockBreakdown(eng, m);
+                  const rateVal = Number(m.standardCost || m.rate || 0);
+                  const gstVal = m.gst !== undefined ? Number(m.gst) : 18;
                   return `
                   <tr>
                     <td class="mono"><strong>${esc(m.code)}</strong></td>
                     <td>${esc(m.name)}</td>
                     <td>${esc(m.category)}</td>
                     <td class="mono">${esc(m.uom)}</td>
+                    <td class="num mono" style="font-weight:700;color:#1B2228;">${fmtCur(rateVal)}</td>
+                    <td class="num mono">${fmtNum(gstVal)}%</td>
                     <td class="num mono">${fmtNum(st.opening)}</td>
                     <td class="num mono" style="color:#1E6B3A;font-weight:600;">${fmtNum(st.inQty)}</td>
                     <td class="num mono" style="color:#B3362B;font-weight:600;">${fmtNum(st.outQty)}</td>
@@ -6356,7 +6573,7 @@
                       <button type="button" class="uws-ent-btn uws-ent-btn-xs uws-ent-btn-danger" data-ent-act="delete" data-ent-type="store_material" data-ent-id="${esc(m.materialId)}">Remove</button>
                     </td>
                   </tr>`;
-                }).join('') : '<tr><td colspan="11" class="uws-st-empty">No materials in master yet.</td></tr>'}
+                }).join('') : '<tr><td colspan="13" class="uws-st-empty">No materials in master yet.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -6837,22 +7054,487 @@
       `;
     }
 
+    let poReportFilter = { search: '', status: 'ALL' };
+    let transferLedgerFilter = { search: '', dept: '', fromDate: '', toDate: '' };
+
+    function computePoPendingRows(eng) {
+      const pos = Array.isArray(eng.state.connected && eng.state.connected.pos) ? eng.state.connected.pos : [];
+      const poItems = Array.isArray(eng.state.connected && eng.state.connected.poItems) ? eng.state.connected.poItems : [];
+      const grns = Array.isArray(eng.state.connected && eng.state.connected.grns) ? eng.state.connected.grns : [];
+      const suppliers = Array.isArray(eng.state.connected && eng.state.connected.suppliers) ? eng.state.connected.suppliers : [];
+      const mats = eng.getUnifiedMaterials();
+      const supById = new Map(suppliers.map(s => [String(s.id), s.name || s.supplierName || s.id]));
+      const matByCode = new Map(mats.map(m => [String(m.code || '').toUpperCase(), m]));
+      const matByName = new Map(mats.map(m => [String(m.name || '').toLowerCase(), m]));
+
+      // Map received qty per PO + item key from Store Ledger & GRNs
+      const recvMap = new Map();
+      const grnRefMap = new Map();
+      function addRecv(poNo, itemKey, qty, ref) {
+        const k = String(poNo || '').trim().toUpperCase() + '|' + String(itemKey || '').trim().toUpperCase();
+        recvMap.set(k, (recvMap.get(k) || 0) + Number(qty || 0));
+        if (ref) {
+          if (!grnRefMap.has(k)) grnRefMap.set(k, new Set());
+          grnRefMap.get(k).add(String(ref));
+        }
+      }
+      (eng.state.ledger || []).forEach(tx => {
+        if (!tx || !tx.poNumber) return;
+        const sign = tx.type === 'REVERSAL' ? -1 : 1;
+        const eff = tx.type === 'REVERSAL' ? tx.reversedType : tx.type;
+        if (eff === 'GRN_RECEIPT' || eff === 'QC_ACCEPTANCE') {
+          const ref = tx.grnNumber || tx.gateEntryNo || tx.txnNo;
+          if (tx.materialCode) addRecv(tx.poNumber, tx.materialCode, sign * Number(tx.qty || 0), ref);
+          if (tx.materialName) addRecv(tx.poNumber, tx.materialName, sign * Number(tx.qty || 0), ref);
+        }
+      });
+      grns.forEach(g => {
+        if (!g || g.status === 'Rejected' || g.status === 'Cancelled') return;
+        const poNo = g.poNumber || g.poNo || '';
+        const ref = g.grnNumber || g.grnNo || g.id || '';
+        if (Array.isArray(g.items) && g.items.length) {
+          g.items.forEach(gi => {
+            const q = Number(gi.acceptedQty ?? gi.receivedQty ?? gi.qty ?? 0);
+            if (q > 0) {
+              if (gi.itemCode || gi.code) addRecv(poNo, gi.itemCode || gi.code, q, ref);
+              else if (gi.itemName || gi.name) addRecv(poNo, gi.itemName || gi.name, q, ref);
+            }
+          });
+        } else if (Number(g.receivedQty || g.acceptedQty || g.qty || 0) > 0) {
+          const q = Number(g.acceptedQty ?? g.receivedQty ?? g.qty ?? 0);
+          addRecv(poNo, g.itemCode || g.itemName || 'ALL', q, ref);
+        }
+      });
+
+      const rows = [];
+      pos.forEach(po => {
+        if (!po || po.status === 'Cancelled' || po.status === 'Rejected') return;
+        const poNo = po.poNumber || po.poNo || po.id || '';
+        const poDate = (po.poDate || po.date || po.createdAt || '').slice(0, 10);
+        const supplierName = po.supplierName || supById.get(String(po.supplierId)) || po.supplier || '-';
+        let lines = poItems.filter(pi => String(pi.poId) === String(po.id) || (poNo && String(pi.poNumber || pi.poNo) === String(poNo)));
+        if (!lines.length && Array.isArray(po.items) && po.items.length) lines = po.items;
+        if (!lines.length) {
+          lines = [{
+            itemCode: po.itemCode || '-',
+            itemName: po.itemName || po.description || 'PO Material',
+            uom: po.uom || 'Nos',
+            qty: Number(po.totalQty || po.qty || 0),
+            rate: Number(po.rate || 0)
+          }];
+        }
+        lines.forEach(ln => {
+          const code = String(ln.itemCode || ln.code || '').trim();
+          const name = String(ln.itemName || ln.name || ln.description || 'Material').trim();
+          const mMatch = matByCode.get(code.toUpperCase()) || matByName.get(name.toLowerCase());
+          const orderedQty = Number(ln.qty || ln.quantity || ln.orderedQty || 0);
+          const kCode = poNo.toUpperCase() + '|' + code.toUpperCase();
+          const kName = poNo.toUpperCase() + '|' + name.toUpperCase();
+          const receivedFromMap = Math.max(recvMap.get(kCode) || 0, recvMap.get(kName) || 0, Number(ln.receivedQty || 0));
+          const receivedQty = Math.max(0, Math.min(orderedQty > 0 ? orderedQty : receivedFromMap, receivedFromMap));
+          const pendingQty = Math.max(0, orderedQty - receivedQty);
+          const rate = Number(ln.rate || ln.unitRate || ln.price || (mMatch && mMatch.standardCost) || 0);
+          const refsSet = grnRefMap.get(kCode) || grnRefMap.get(kName) || new Set();
+          const status = orderedQty > 0 && pendingQty <= 0 ? 'Completed' : (receivedQty > 0 ? 'Partial' : 'Pending');
+          rows.push({
+            poNo, poDate, supplierName,
+            itemCode: code || (mMatch && mMatch.code) || '-',
+            itemName: name,
+            uom: ln.uom || ln.unit || (mMatch && mMatch.uom) || 'Nos',
+            orderedQty, receivedQty, pendingQty, rate,
+            receivedValue: receivedQty * rate,
+            pendingValue: pendingQty * rate,
+            grnRefs: Array.from(refsSet).join(', ') || '-',
+            status
+          });
+        });
+      });
+
+      const q = (poReportFilter.search || '').trim().toLowerCase();
+      return rows.filter(r => {
+        if (poReportFilter.status !== 'ALL' && r.status !== poReportFilter.status) return false;
+        if (q && ![r.poNo, r.supplierName, r.itemCode, r.itemName, r.grnRefs].some(v => String(v || '').toLowerCase().includes(q))) return false;
+        return true;
+      });
+    }
+
+    function printPoPendingReport(eng) {
+      const rows = computePoPendingRows(eng);
+      const totOrd = rows.reduce((s, r) => s + r.orderedQty, 0);
+      const totRec = rows.reduce((s, r) => s + r.receivedQty, 0);
+      const totPen = rows.reduce((s, r) => s + r.pendingQty, 0);
+      const totPenVal = rows.reduce((s, r) => s + r.pendingValue, 0);
+      const w = window.open('', '_blank', 'width=1120,height=780');
+      if (!w) { showToast('Please allow pop-ups to print the PO Pending Report.', 'err'); return; }
+      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>PO vs Received vs Pending Material Report</title>
+        <style>
+          @page { size: A4 landscape; margin: 10mm; }
+          body { font-family: Inter, Arial, sans-serif; color: #1B2228; margin: 0; padding: 14px; font-size: 11.5px; }
+          .hdr { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #E8590C; padding-bottom: 8px; margin-bottom: 12px; }
+          .hdr h1 { margin: 0; font-size: 19px; text-transform: uppercase; letter-spacing: 0.5px; }
+          .hdr .co { font-size: 11px; font-weight: 700; color: #E8590C; letter-spacing: 0.8px; }
+          .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
+          .kpi { border: 1px solid #CBD5E1; border-top: 3px solid #1B2228; border-radius: 6px; padding: 7px 10px; }
+          .kpi span { display: block; font-size: 10px; color: #5B6670; font-weight: 700; text-transform: uppercase; }
+          .kpi strong { font-size: 16px; font-family: monospace; }
+          table { width: 100%; border-collapse: collapse; }
+          th, td { border: 1px solid #CBD5E1; padding: 6px 7px; text-align: left; }
+          th { background: #1B2228; color: #FFFFFF; font-size: 10.5px; text-transform: uppercase; }
+          .num { text-align: right; font-family: monospace; }
+          .st-Pending { color: #B3362B; font-weight: 700; }
+          .st-Partial { color: #B7791F; font-weight: 700; }
+          .st-Completed { color: #2E7D46; font-weight: 700; }
+          .sigs { display: flex; justify-content: space-between; gap: 28px; margin-top: 28px; }
+          .sigs div { flex: 1; border-top: 1px solid #1B2228; padding-top: 5px; text-align: center; font-size: 11px; font-weight: 600; }
+          .noprint { margin-bottom: 10px; }
+          @media print { .noprint { display: none; } body { padding: 0; } }
+        </style></head><body>
+        <div class="noprint"><button onclick="window.print()" style="background:#E8590C;color:#fff;border:none;padding:7px 16px;border-radius:6px;font-weight:700;cursor:pointer;">Print / Save PDF</button></div>
+        <div class="hdr">
+          <div><div class="co">ULTRA WIRING CONNECTIVITY SYSTEM LIMITED</div><h1>PO vs Received vs Pending Material Report</h1></div>
+          <div style="text-align:right;font-size:11px;">Generated: ${new Date().toLocaleString('en-IN')}<br>Filter: ${esc(poReportFilter.status)}</div>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><span>PO Line Items</span><strong>${rows.length}</strong></div>
+          <div class="kpi"><span>Total Ordered Qty</span><strong>${fmtNum(totOrd)}</strong></div>
+          <div class="kpi"><span>Total Received Qty</span><strong style="color:#2E7D46;">${fmtNum(totRec)}</strong></div>
+          <div class="kpi"><span>Total Pending Qty</span><strong style="color:#B3362B;">${fmtNum(totPen)}</strong></div>
+          <div class="kpi"><span>Pending Value (INR)</span><strong>${fmtCur(totPenVal)}</strong></div>
+        </div>
+        <table>
+          <thead><tr><th>PO No</th><th>PO Date</th><th>Supplier</th><th>Item Code</th><th>Item Name</th><th>UOM</th><th class="num">Ordered</th><th class="num">Received</th><th class="num">Pending</th><th class="num">Rate (₹)</th><th class="num">Pending Val</th><th>GRN / Gate Ref</th><th>Status</th></tr></thead>
+          <tbody>
+            ${rows.length ? rows.map(r => `<tr>
+              <td><strong>${esc(r.poNo)}</strong></td><td>${esc(r.poDate)}</td><td>${esc(r.supplierName)}</td>
+              <td>${esc(r.itemCode)}</td><td>${esc(r.itemName)}</td><td>${esc(r.uom)}</td>
+              <td class="num">${fmtNum(r.orderedQty)}</td><td class="num" style="color:#2E7D46;font-weight:700;">${fmtNum(r.receivedQty)}</td>
+              <td class="num" style="color:#B3362B;font-weight:700;">${fmtNum(r.pendingQty)}</td><td class="num">${fmtCur(r.rate)}</td>
+              <td class="num">${fmtCur(r.pendingValue)}</td><td>${esc(r.grnRefs)}</td><td class="st-${esc(r.status)}">${esc(r.status)}</td>
+            </tr>`).join('') : '<tr><td colspan="13" style="text-align:center;padding:18px;">No PO records match the selected filter.</td></tr>'}
+            ${rows.length ? `<tr style="background:#EDF0F2;font-weight:700;"><td colspan="6" style="text-align:right;">GRAND TOTAL</td><td class="num">${fmtNum(totOrd)}</td><td class="num">${fmtNum(totRec)}</td><td class="num">${fmtNum(totPen)}</td><td></td><td class="num">${fmtCur(totPenVal)}</td><td colspan="2"></td></tr>` : ''}
+          </tbody>
+        </table>
+        <div class="sigs"><div>Prepared By (Store)</div><div>Verified By (Purchase)</div><div>Approved By (HOD / Admin)</div></div>
+        <script>window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 250); });<\/script>
+      </body></html>`);
+      w.document.close();
+    }
+
+    function getTransferLedgerRows(eng) {
+      const all = (eng.state.ledger || []).filter(t => t && (
+        t.directTransfer ||
+        t.type === 'TRANSFER_OUT' ||
+        t.type === 'TRANSFER_IN' ||
+        t.type === 'MATERIAL_ISSUE'
+      ));
+      const q = (transferLedgerFilter.search || '').trim().toLowerCase();
+      return [...all].reverse().filter(t => {
+        if (transferLedgerFilter.dept && String(t.department || t.destWarehouse || '').toLowerCase() !== transferLedgerFilter.dept.toLowerCase()) return false;
+        if (transferLedgerFilter.fromDate && (t.date || '') < transferLedgerFilter.fromDate) return false;
+        if (transferLedgerFilter.toDate && (t.date || '') > transferLedgerFilter.toDate) return false;
+        if (q && ![t.transferSlipNo, t.txnNo, t.materialCode, t.materialName, t.department, t.destWarehouse, t.receivedBy, t.handedOverBy, t.postedBy, t.remarks].some(v => String(v || '').toLowerCase().includes(q))) return false;
+        return true;
+      });
+    }
+
+    function printTransferSlip(tx) {
+      const w = window.open('', '_blank', 'width=820,height=640');
+      if (!w) { showToast('Allow pop-ups to print Transfer Slip.', 'err'); return; }
+      const slipNo = tx.transferSlipNo || tx.txnNo || tx.id;
+      const val = Number(tx.qty || 0) * Number(tx.unitCost || 0);
+      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Material Transfer Slip ${esc(slipNo)}</title>
+        <style>
+          @page { size: A4 portrait; margin: 12mm; }
+          body { font-family: Inter, Arial, sans-serif; color: #1B2228; padding: 16px; font-size: 12.5px; }
+          .box { border: 2px solid #1B2228; border-radius: 8px; padding: 16px; }
+          .hdr { display: flex; justify-content: space-between; border-bottom: 3px solid #E8590C; padding-bottom: 8px; margin-bottom: 12px; }
+          .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin-bottom: 14px; }
+          .grid div { border-bottom: 1px dashed #CBD5E1; padding: 4px 0; }
+          .grid span { color: #5B6670; font-size: 11px; display: block; text-transform: uppercase; }
+          table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+          th, td { border: 1px solid #94A3B8; padding: 8px; text-align: left; }
+          th { background: #1B2228; color: #fff; font-size: 11px; }
+          .num { text-align: right; font-family: monospace; }
+          .sigs { display: flex; justify-content: space-between; gap: 24px; margin-top: 38px; }
+          .sigs div { flex: 1; border-top: 1px solid #1B2228; padding-top: 5px; text-align: center; font-size: 11.5px; font-weight: 600; }
+          @media print { .noprint { display: none; } body { padding: 0; } }
+        </style></head><body>
+        <div class="noprint" style="margin-bottom:10px;"><button onclick="window.print()" style="background:#E8590C;color:#fff;border:none;padding:7px 14px;border-radius:6px;font-weight:700;cursor:pointer;">Print Slip</button></div>
+        <div class="box">
+          <div class="hdr">
+            <div><div style="font-size:11px;font-weight:700;color:#E8590C;">ULTRA WIRING CONNECTIVITY SYSTEM LIMITED</div><h2 style="margin:2px 0 0;">MATERIAL TRANSFER SLIP</h2></div>
+            <div style="text-align:right;font-family:monospace;"><strong>Slip No: ${esc(slipNo)}</strong><br>Date: ${esc(tx.date || '')}<br>Txn: ${esc(tx.txnNo || '')}</div>
+          </div>
+          <div class="grid">
+            <div><span>From Store / Warehouse</span><strong>${esc(tx.warehouse || 'WH-01')}</strong></div>
+            <div><span>To Department / Destination</span><strong>${esc(tx.department || tx.destWarehouse || '-')}</strong></div>
+            <div><span>Handed Over By</span><strong>${esc(tx.handedOverBy || tx.postedBy || '-')}</strong></div>
+            <div><span>Received By (Person)</span><strong>${esc(tx.receivedBy || tx.employee || '-')}</strong></div>
+            <div><span>Transfer Type</span><strong>${esc(tx.transferMode || tx.type)}</strong></div>
+            <div><span>Vehicle / Machine / Ref</span><strong>${esc(tx.vehicleRef || tx.machineNo || '-')}</strong></div>
+          </div>
+          <table>
+            <thead><tr><th>Item Code</th><th>Material Name</th><th>UOM</th><th class="num">Transfer Qty</th><th class="num">Master Rate (₹)</th><th class="num">Total Value (₹)</th></tr></thead>
+            <tbody><tr>
+              <td><strong>${esc(tx.materialCode)}</strong></td><td>${esc(tx.materialName)}</td><td>${esc(tx.uom)}</td>
+              <td class="num"><strong>${fmtNum(tx.qty)}</strong></td><td class="num">${fmtCur(tx.unitCost || 0)}</td><td class="num"><strong>${fmtCur(val)}</strong></td>
+            </tr></tbody>
+          </table>
+          <div style="margin-top:8px;"><strong>Remarks:</strong> ${esc(tx.remarks || '-')}</div>
+          <div class="sigs"><div>Handed Over By<br><small>${esc(tx.handedOverBy || tx.postedBy || '')}</small></div><div>Received By<br><small>${esc(tx.receivedBy || tx.employee || '')}</small></div><div>Store In-Charge</div></div>
+        </div>
+        <script>window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 250); });<\/script>
+      </body></html>`);
+      w.document.close();
+    }
+
+    function printTransferLedger(eng) {
+      const rows = getTransferLedgerRows(eng);
+      const totQty = rows.reduce((s, t) => s + Number(t.qty || 0), 0);
+      const totVal = rows.reduce((s, t) => s + Number(t.qty || 0) * Number(t.unitCost || 0), 0);
+      const w = window.open('', '_blank', 'width=1140,height=780');
+      if (!w) { showToast('Allow pop-ups to print Transfer Ledger.', 'err'); return; }
+      w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Material Transfer Ledger</title>
+        <style>
+          @page { size: A4 landscape; margin: 10mm; }
+          body { font-family: Inter, Arial, sans-serif; color: #1B2228; padding: 14px; font-size: 11px; }
+          .hdr { display: flex; justify-content: space-between; border-bottom: 3px solid #E8590C; padding-bottom: 8px; margin-bottom: 12px; }
+          table { width: 100%; border-collapse: collapse; }
+          th, td { border: 1px solid #CBD5E1; padding: 5px 6px; text-align: left; }
+          th { background: #1B2228; color: #fff; font-size: 10px; text-transform: uppercase; }
+          .num { text-align: right; font-family: monospace; }
+          @media print { .noprint { display: none; } body { padding: 0; } }
+        </style></head><body>
+        <div class="noprint" style="margin-bottom:8px;"><button onclick="window.print()" style="background:#E8590C;color:#fff;border:none;padding:6px 14px;border-radius:6px;font-weight:700;cursor:pointer;">Print / Save PDF</button></div>
+        <div class="hdr">
+          <div><div style="font-size:11px;font-weight:700;color:#E8590C;">ULTRA WIRING CONNECTIVITY SYSTEM LIMITED</div><h2 style="margin:2px 0 0;">MATERIAL TRANSFER LEDGER</h2></div>
+          <div style="text-align:right;">Entries: <strong>${rows.length}</strong> | Total Qty: <strong>${fmtNum(totQty)}</strong> | Value: <strong>${fmtCur(totVal)}</strong><br>Generated: ${new Date().toLocaleString('en-IN')}</div>
+        </div>
+        <table>
+          <thead><tr><th>Date</th><th>Slip / Txn No</th><th>Type</th><th>Code</th><th>Material Name</th><th class="num">Qty</th><th>UOM</th><th class="num">Rate (₹)</th><th class="num">Value (₹)</th><th>From Store</th><th>To Dept / WH</th><th>Handed By</th><th>Received By</th><th>Remarks</th></tr></thead>
+          <tbody>
+            ${rows.length ? rows.map(t => `<tr>
+              <td>${esc(t.date || '')}</td><td><strong>${esc(t.transferSlipNo || t.txnNo)}</strong></td><td>${esc(t.transferMode || t.type)}</td>
+              <td>${esc(t.materialCode)}</td><td>${esc(t.materialName)}</td><td class="num"><strong>${fmtNum(t.qty)}</strong></td><td>${esc(t.uom)}</td>
+              <td class="num">${fmtCur(t.unitCost || 0)}</td><td class="num">${fmtCur(Number(t.qty || 0) * Number(t.unitCost || 0))}</td>
+              <td>${esc(t.warehouse || '-')}</td><td>${esc(t.department || t.destWarehouse || '-')}</td>
+              <td>${esc(t.handedOverBy || t.postedBy || '-')}</td><td><strong>${esc(t.receivedBy || t.employee || '-')}</strong></td><td>${esc(t.remarks || '-')}</td>
+            </tr>`).join('') : '<tr><td colspan="14" style="text-align:center;padding:16px;">No material transfers recorded yet.</td></tr>'}
+          </tbody>
+        </table>
+        <script>window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 250); });<\/script>
+      </body></html>`);
+      w.document.close();
+    }
+
+    function renderTransferLedger(eng, user) {
+      const rows = getTransferLedgerRows(eng);
+      const totQty = rows.reduce((s, t) => s + Number(t.qty || 0), 0);
+      const totVal = rows.reduce((s, t) => s + Number(t.qty || 0) * Number(t.unitCost || 0), 0);
+      const depts = Array.from(new Set((eng.state.ledger || []).map(t => t.department || t.destWarehouse).filter(Boolean))).sort();
+      return `
+        <div class="uws-st-head-bar">
+          <div>
+            <h2>Material Transfer Ledger</h2>
+            <p>Complete item-by-item ledger of every direct material transfer, person handover, and inter-warehouse movement.</p>
+          </div>
+          <div class="uws-st-actions">
+            <button type="button" class="uws-st-btn uws-st-btn-primary" data-action="open-direct-transfer" style="background:#2E7D46;border-color:#2E7D46;">+ Direct Material Transfer</button>
+            <button type="button" class="uws-st-btn uws-st-btn-steel" data-action="export-transfer-ledger-csv">Export CSV</button>
+            <button type="button" class="uws-st-btn uws-st-btn-primary" data-action="print-transfer-ledger">Print Ledger (A4)</button>
+          </div>
+        </div>
+        <div class="uws-st-kpi-grid-4" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+          <div class="uws-st-kpi-card kpi-steel"><div class="uws-st-kpi-label">TOTAL TRANSFERS</div><div class="uws-st-kpi-val">${rows.length}</div></div>
+          <div class="uws-st-kpi-card kpi-orange"><div class="uws-st-kpi-label">TOTAL QTY TRANSFERRED</div><div class="uws-st-kpi-val">${fmtNum(totQty)}</div></div>
+          <div class="uws-st-kpi-card kpi-green"><div class="uws-st-kpi-label">TOTAL TRANSFER VALUE</div><div class="uws-st-kpi-val">${fmtCur(totVal)}</div></div>
+        </div>
+        <div class="uws-st-filterbar">
+          <input type="search" id="stTrfSearch" class="uws-st-input" placeholder="Search slip no, material code/name, received by, remarks..." value="${esc(transferLedgerFilter.search)}" />
+          <select id="stTrfDept" class="uws-st-select">
+            <option value="">All Departments / Dest</option>
+            ${depts.map(d => `<option value="${esc(d)}" ${transferLedgerFilter.dept === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}
+          </select>
+          <input type="date" id="stTrfFrom" class="uws-st-date" value="${esc(transferLedgerFilter.fromDate)}" />
+          <input type="date" id="stTrfTo" class="uws-st-date" value="${esc(transferLedgerFilter.toDate)}" />
+          <button type="button" class="uws-st-btn uws-st-btn-secondary" data-action="clear-trf-filters">Clear</button>
+        </div>
+        <div class="uws-st-panel">
+          <div class="uws-st-table-wrap">
+            <table class="uws-st-table">
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th><th>Slip / Txn No</th><th>Type</th><th>Material</th><th class="num">Qty</th><th class="num">Rate (₹)</th><th class="num">Value (₹)</th><th>From Store</th><th>To Dept / Dest</th><th>Handed Over By</th><th>Received By (Person)</th><th>Remarks</th><th>Slip</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.length ? rows.map(t => `
+                  <tr>
+                    <td class="mono">${esc((t.createdAt || t.date || '').replace('T', ' ').slice(0, 16))}</td>
+                    <td class="mono"><strong>${esc(t.transferSlipNo || t.txnNo)}</strong></td>
+                    <td><span class="uws-st-badge ${t.directTransfer ? 'badge-green' : 'badge-steel'}">${esc(t.transferMode || t.type)}</span></td>
+                    <td><strong>${esc(t.materialCode)}</strong><div style="font-size:11px;color:#5B6670;">${esc(t.materialName)}</div></td>
+                    <td class="num mono"><strong>${fmtNum(t.qty)}</strong> ${esc(t.uom)}</td>
+                    <td class="num mono">${fmtCur(t.unitCost || 0)}</td>
+                    <td class="num mono">${fmtCur(Number(t.qty || 0) * Number(t.unitCost || 0))}</td>
+                    <td class="mono">${esc(t.warehouse || 'WH-01')}</td>
+                    <td><strong>${esc(t.department || t.destWarehouse || '-')}</strong></td>
+                    <td>${esc(t.handedOverBy || t.postedBy || '-')}</td>
+                    <td><strong>${esc(t.receivedBy || t.employee || '-')}</strong></td>
+                    <td>${esc(t.remarks || '-')}</td>
+                    <td><button type="button" class="uws-st-btn uws-st-btn-sm uws-st-btn-secondary" data-print-trf-slip="${esc(t.id)}">Print Slip</button></td>
+                  </tr>`).join('') : '<tr><td colspan="13" class="uws-st-empty">No material transfers found. Click "+ Direct Material Transfer" to record a transfer.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDirectTransferModal(eng, user) {
+      const mats = eng.getUnifiedMaterials();
+      const positions = eng.computeStockPositions();
+      const posByMat = new Map(positions.map(p => [String(p.materialId), p]));
+      const whs = eng.state.warehouses || [];
+      const slipNo = 'MT-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + String((eng.state.ledger || []).length + 1).padStart(4, '0');
+      const actor = (user && (user.fullName || user.username)) || 'Store Staff';
+      return `
+        <div id="stDirectTransferModal" style="display:none;position:fixed;inset:0;z-index:99998;background:rgba(15,23,42,0.65);backdrop-filter:blur(3px);align-items:center;justify-content:center;padding:14px;">
+          <div style="background:#FFFFFF;border-radius:10px;border-top:4px solid #2E7D46;max-width:740px;width:100%;max-height:92vh;overflow:auto;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #E2E8F0;padding-bottom:8px;margin-bottom:12px;">
+              <div>
+                <h3 style="margin:0;font-family:'Saira Condensed',sans-serif;font-size:20px;text-transform:uppercase;color:#1B2228;">Direct Material Transfer</h3>
+                <div style="font-size:11.5px;color:#5B6670;">Instant handover to Person / Department / Warehouse — auto-logged in Material Transfer Ledger.</div>
+              </div>
+              <button type="button" class="uws-st-btn uws-st-btn-secondary" data-action="close-direct-transfer">Close</button>
+            </div>
+            <form id="stDirectTransferForm">
+              <div class="uws-st-form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));">
+                <label>Transfer Slip No<input name="transferSlipNo" value="${esc(slipNo)}" readonly style="background:#F1F5F9;font-family:monospace;font-weight:700;" /></label>
+                <label>Transfer Mode *
+                  <select name="transferMode" required>
+                    <option value="Direct Handover (Person / Dept)">Direct Handover (Person / Dept)</option>
+                    <option value="Inter-Warehouse Transfer">Inter-Warehouse Transfer</option>
+                  </select>
+                </label>
+                <label style="grid-column:span 2;">Select Material *
+                  <select name="materialId" id="stDtMatSelect" required>
+                    <option value="">-- Select Material from Material Master --</option>
+                    ${mats.map(m => {
+                      const p = posByMat.get(String(m.materialId));
+                      const avail = p ? Number(p.availableStock || 0) : 0;
+                      const rate = Number(m.standardCost || m.rate || 0);
+                      return `<option value="${esc(m.materialId)}" data-avail="${avail}" data-uom="${esc(m.uom)}" data-rate="${rate}">${esc(m.code)} — ${esc(m.name)} (Avail: ${fmtNum(avail)} ${esc(m.uom)} | Rate: ₹${fmtNum(rate)})</option>`;
+                    }).join('')}
+                  </select>
+                </label>
+                <div id="stDtStockInfo" style="grid-column:span 2;padding:7px 10px;border-radius:6px;background:#F8FAFC;border:1px solid #CBD5E1;font-size:12px;color:#334155;">Select a material to see live available stock &amp; Master Rate.</div>
+                <label>Transfer Qty *<input name="qty" type="number" step="0.01" min="0.01" required placeholder="Enter qty" /></label>
+                <label>From Warehouse / Store *
+                  <select name="warehouse" required>${renderWarehouseOptions(whs)}</select>
+                </label>
+                <label>To Department / Destination *
+                  <select name="department" required>
+                    <option value="Production">Production</option>
+                    <option value="Wiper Assembly">Wiper Assembly</option>
+                    <option value="Rubber Plant">Rubber Plant</option>
+                    <option value="Fuse Plant">Fuse Plant</option>
+                    <option value="Packing">Packing</option>
+                    <option value="Maintenance">Maintenance</option>
+                    <option value="Quality">Quality</option>
+                    <option value="Dispatch">Dispatch</option>
+                    <option value="Sub-Store">Sub-Store</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </label>
+                <label>Received By (Person Name) *<input name="receivedBy" required placeholder="Name of person receiving material" /></label>
+                <label>Handed Over By<input name="handedOverBy" value="${esc(actor)}" /></label>
+                <label>Machine / Vehicle / Ref No<input name="vehicleRef" placeholder="Optional machine or vehicle no." /></label>
+                <label style="grid-column:span 2;">Remarks / Purpose<input name="remarks" placeholder="Purpose of transfer, job/order reference..." /></label>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;">
+                <label style="font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                  <input type="checkbox" name="printAfterSave" checked /> Print Transfer Slip after saving
+                </label>
+                <div style="display:flex;gap:8px;">
+                  <button type="button" class="uws-st-btn uws-st-btn-secondary" data-action="close-direct-transfer">Cancel</button>
+                  <button type="submit" class="uws-st-btn uws-st-btn-primary" style="background:#2E7D46;border-color:#2E7D46;">Confirm &amp; Transfer Material</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
     function renderReports(eng, user) {
       const summary = eng.getEnterpriseSummary(getFilterOpts());
       const depts = eng.getDepartmentSummary(getFilterOpts());
       const canFinance = eng.canPerform('view_finance', user);
+      const poRows = computePoPendingRows(eng);
+      const poTotOrd = poRows.reduce((s, r) => s + r.orderedQty, 0);
+      const poTotRec = poRows.reduce((s, r) => s + r.receivedQty, 0);
+      const poTotPen = poRows.reduce((s, r) => s + r.pendingQty, 0);
+      const poTotPenVal = poRows.reduce((s, r) => s + r.pendingValue, 0);
       return `
         <div class="uws-st-head-bar">
           <div>
-            <h2>Reports & Analytics</h2>
-            <p>Daily, Monthly, Financial Year, and Custom Range material movement & ABC valuation reports.</p>
+            <h2>Reports &amp; Analytics</h2>
+            <p>PO vs Received vs Pending Material Report, Department Utilization, and Live Stock Summary — Printable A4 &amp; CSV.</p>
           </div>
           <div class="uws-st-actions">
-            <button type="button" class="uws-st-btn uws-st-btn-steel" data-action="export-stock-csv">Export Stock Register CSV</button>
+            <button type="button" class="uws-st-btn uws-st-btn-primary" data-action="print-po-pending">Print PO Pending Report (A4)</button>
+            <button type="button" class="uws-st-btn uws-st-btn-steel" data-action="export-po-pending-csv">Export PO Pending CSV</button>
+            <button type="button" class="uws-st-btn uws-st-btn-secondary" data-action="export-stock-csv">Export Stock CSV</button>
             <button type="button" class="uws-st-btn uws-st-btn-secondary" data-action="export-ledger-csv">Export Ledger CSV</button>
-            <button type="button" class="uws-st-btn uws-st-btn-primary" data-action="print-report">Print / Save PDF</button>
+            <button type="button" class="uws-st-btn uws-st-btn-secondary" data-action="print-report">Print Page</button>
           </div>
         </div>
+
+        <div class="uws-st-panel" style="border-top:3px solid #E8590C;">
+          <div class="uws-st-panel-head" style="flex-wrap:wrap;gap:8px;">
+            <h3>PO vs Received vs Pending Material Report (${poRows.length} PO Lines)</h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <input type="search" id="stPoRepSearch" class="uws-st-input" style="max-width:240px;height:30px;" placeholder="Search PO, Supplier, Item..." value="${esc(poReportFilter.search)}" />
+              <select id="stPoRepStatus" class="uws-st-select" style="height:30px;">
+                <option value="ALL" ${poReportFilter.status === 'ALL' ? 'selected' : ''}>All Status</option>
+                <option value="Pending" ${poReportFilter.status === 'Pending' ? 'selected' : ''}>Pending Only</option>
+                <option value="Partial" ${poReportFilter.status === 'Partial' ? 'selected' : ''}>Partial Received</option>
+                <option value="Completed" ${poReportFilter.status === 'Completed' ? 'selected' : ''}>Completed</option>
+              </select>
+              <button type="button" class="uws-st-btn uws-st-btn-sm uws-st-btn-primary" data-action="print-po-pending">Print Printable Report</button>
+            </div>
+          </div>
+          <div class="uws-st-kpi-grid-4" style="margin-bottom:10px;">
+            <div class="uws-st-kpi-card kpi-steel"><div class="uws-st-kpi-label">ORDERED QTY</div><div class="uws-st-kpi-val">${fmtNum(poTotOrd)}</div></div>
+            <div class="uws-st-kpi-card kpi-green"><div class="uws-st-kpi-label">RECEIVED QTY</div><div class="uws-st-kpi-val txt-green">${fmtNum(poTotRec)}</div></div>
+            <div class="uws-st-kpi-card kpi-orange"><div class="uws-st-kpi-label">PENDING QTY</div><div class="uws-st-kpi-val txt-red">${fmtNum(poTotPen)}</div></div>
+            <div class="uws-st-kpi-card kpi-navy"><div class="uws-st-kpi-label">PENDING VALUE</div><div class="uws-st-kpi-val">${canFinance ? fmtCur(poTotPenVal) : 'Restricted'}</div></div>
+          </div>
+          <div class="uws-st-table-wrap">
+            <table class="uws-st-table">
+              <thead><tr><th>PO No</th><th>Date</th><th>Supplier</th><th>Item Code</th><th>Item Name</th><th>UOM</th><th class="num">Ordered</th><th class="num">Received</th><th class="num">Pending</th>${canFinance ? '<th class="num">Rate (₹)</th><th class="num">Pending Val</th>' : ''}<th>GRN / Gate Ref</th><th>Status</th></tr></thead>
+              <tbody>
+                ${poRows.length ? poRows.map(r => `
+                  <tr>
+                    <td class="mono"><strong>${esc(r.poNo)}</strong></td>
+                    <td class="mono">${esc(r.poDate)}</td>
+                    <td>${esc(r.supplierName)}</td>
+                    <td class="mono">${esc(r.itemCode)}</td>
+                    <td>${esc(r.itemName)}</td>
+                    <td class="mono">${esc(r.uom)}</td>
+                    <td class="num mono">${fmtNum(r.orderedQty)}</td>
+                    <td class="num mono txt-green"><strong>${fmtNum(r.receivedQty)}</strong></td>
+                    <td class="num mono txt-red"><strong>${fmtNum(r.pendingQty)}</strong></td>
+                    ${canFinance ? `<td class="num mono">${fmtCur(r.rate)}</td><td class="num mono">${fmtCur(r.pendingValue)}</td>` : ''}
+                    <td class="mono">${esc(r.grnRefs)}</td>
+                    <td><span class="uws-st-badge ${r.status === 'Completed' ? 'badge-green' : (r.status === 'Partial' ? 'badge-amber' : 'badge-red')}">${esc(r.status)}</span></td>
+                  </tr>`).join('') : `<tr><td colspan="${canFinance ? 13 : 11}" class="uws-st-empty">No Purchase Orders found in connected Purchase data yet.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
         ${renderFilterBar(eng)}
         <div class="uws-st-panel">
           <div class="uws-st-panel-head"><h3>Department Material Utilization Report</h3></div>
@@ -7072,6 +7754,8 @@
             ],
             showDept: true, showOrigIssue: true
           });
+        case 'transfer-ledger':
+          return renderTransferLedger(eng, user);
         case 'transfer':
           return renderTransactionSubmodule(eng, user, {
             title: 'Inter-Warehouse Stock Transfer',
@@ -7239,10 +7923,10 @@
             render();
           } else if (act === 'export-materials-csv') {
             const mats = eng.getUnifiedMaterials();
-            downloadCsv('UWS_Material_Master.csv', ['Code', 'Name', 'Category', 'UOM', 'StandardCost', 'OpeningStock', 'InStock', 'OutStock', 'BalanceStock', 'DefaultWarehouse', 'DefaultLocation', 'Status'],
+            downloadCsv('UWS_Material_Master.csv', ['Code', 'Name', 'Category', 'UOM', 'MasterRate_INR', 'GST_Pct', 'OpeningStock', 'InStock', 'OutStock', 'BalanceStock', 'DefaultWarehouse', 'DefaultLocation', 'Status'],
               mats.map(m => {
                 const st = computeMaterialStockBreakdown(eng, m);
-                return [m.code, m.name, m.category, m.uom, m.standardCost, st.opening, st.inQty, st.outQty, st.balance, m.defaultWarehouse, m.defaultLocation, m.status || 'Active'];
+                return [m.code, m.name, m.category, m.uom, m.standardCost || 0, m.gst !== undefined ? m.gst : 18, st.opening, st.inQty, st.outQty, st.balance, m.defaultWarehouse, m.defaultLocation, m.status || 'Active'];
               }));
           } else if (act === 'print-store-ledger') {
             if (window.UWS_ENTERPRISE_UI && typeof window.UWS_ENTERPRISE_UI.openPrintableLedgerModal === 'function') {
@@ -7259,6 +7943,29 @@
             const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), ledger: eng.state.ledger, warehouses: eng.state.warehouses, indents: eng.state.indents, approvals: eng.state.approvals, materialsExt: eng.state.materialsExt }, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a'); a.href = url; a.download = 'UWS_Central_Store_Backup.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+          } else if (act === 'print-po-pending') {
+            printPoPendingReport(eng);
+          } else if (act === 'export-po-pending-csv') {
+            const pRows = computePoPendingRows(eng);
+            downloadCsv(`UWS_PO_Received_Pending_${new Date().toISOString().slice(0,10)}.csv`,
+              ['PO_No', 'PO_Date', 'Supplier', 'Item_Code', 'Item_Name', 'UOM', 'Ordered_Qty', 'Received_Qty', 'Pending_Qty', 'Rate_INR', 'Received_Value', 'Pending_Value', 'GRN_Gate_Refs', 'Status'],
+              pRows.map(r => [r.poNo, r.poDate, r.supplierName, r.itemCode, r.itemName, r.uom, r.orderedQty, r.receivedQty, r.pendingQty, r.rate, r.receivedValue, r.pendingValue, r.grnRefs, r.status]));
+          } else if (act === 'open-direct-transfer') {
+            const modal = root.querySelector('#stDirectTransferModal');
+            if (modal) modal.style.display = 'flex';
+          } else if (act === 'close-direct-transfer') {
+            const modal = root.querySelector('#stDirectTransferModal');
+            if (modal) modal.style.display = 'none';
+          } else if (act === 'print-transfer-ledger') {
+            printTransferLedger(eng);
+          } else if (act === 'export-transfer-ledger-csv') {
+            const tRows = getTransferLedgerRows(eng);
+            downloadCsv(`UWS_Material_Transfer_Ledger_${new Date().toISOString().slice(0,10)}.csv`,
+              ['Date', 'Slip_Txn_No', 'Type', 'Item_Code', 'Material_Name', 'Qty', 'UOM', 'Rate_INR', 'Total_Value', 'From_Store', 'To_Dept_Dest', 'Handed_Over_By', 'Received_By', 'Remarks'],
+              tRows.map(t => [t.date, t.transferSlipNo || t.txnNo, t.transferMode || t.type, t.materialCode, t.materialName, t.qty, t.uom, t.unitCost || 0, Number(t.qty || 0) * Number(t.unitCost || 0), t.warehouse, t.department || t.destWarehouse, t.handedOverBy || t.postedBy, t.receivedBy || t.employee, t.remarks]));
+          } else if (act === 'clear-trf-filters') {
+            transferLedgerFilter = { search: '', dept: '', fromDate: '', toDate: '' };
+            render();
           } else if (act === 'print-report') {
             window.print();
           }
@@ -7504,10 +8211,13 @@
             const openingQty = Number(fd.get('openingStock') || 0);
             const savedMat = eng.upsertMaterialMaster({
               code: fd.get('code'), name: fd.get('name'), category: fd.get('category'), partNumber: fd.get('partNumber'),
-              uom: fd.get('uom'), standardCost: fd.get('standardCost'), openingStock: openingQty,
+              uom: fd.get('uom'), standardCost: fd.get('standardCost'), gst: fd.get('gst') !== null && fd.get('gst') !== '' ? Number(fd.get('gst')) : 18, openingStock: openingQty,
               defaultWarehouse: fd.get('defaultWarehouse'), defaultLocation: fd.get('defaultLocation'),
               qcRequired: fd.get('qcRequired') === 'on', batchTracking: fd.get('batchTracking') === 'on', serialTracking: fd.get('serialTracking') === 'on', expiryTracking: fd.get('expiryTracking') === 'on'
             }, user);
+            if (window.UWS_CENTRAL_MASTERS && typeof window.UWS_CENTRAL_MASTERS.invalidateCache === 'function') {
+              window.UWS_CENTRAL_MASTERS.invalidateCache();
+            }
             if (openingQty > 0 && savedMat && !eng.state.ledger.some(t => t.materialId === savedMat.materialId && t.type === 'OPENING_BALANCE')) {
               eng.postTransaction({
                 type: 'OPENING_BALANCE',
@@ -7609,6 +8319,82 @@
         });
       });
 
+      // PO Pending Report filters
+      const poSrch = root.querySelector('#stPoRepSearch');
+      if (poSrch) poSrch.addEventListener('input', e => { poReportFilter.search = e.target.value; render(); });
+      const poSt = root.querySelector('#stPoRepStatus');
+      if (poSt) poSt.addEventListener('change', e => { poReportFilter.status = e.target.value; render(); });
+
+      // Transfer Ledger filters & row slip print
+      const trfSrch = root.querySelector('#stTrfSearch');
+      if (trfSrch) trfSrch.addEventListener('input', e => { transferLedgerFilter.search = e.target.value; render(); });
+      const trfDept = root.querySelector('#stTrfDept');
+      if (trfDept) trfDept.addEventListener('change', e => { transferLedgerFilter.dept = e.target.value; render(); });
+      const trfFrom = root.querySelector('#stTrfFrom');
+      if (trfFrom) trfFrom.addEventListener('change', e => { transferLedgerFilter.fromDate = e.target.value; render(); });
+      const trfTo = root.querySelector('#stTrfTo');
+      if (trfTo) trfTo.addEventListener('change', e => { transferLedgerFilter.toDate = e.target.value; render(); });
+      root.querySelectorAll('[data-print-trf-slip]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tid = btn.getAttribute('data-print-trf-slip');
+          const tx = (eng.state.ledger || []).find(x => String(x.id) === String(tid));
+          if (tx) printTransferSlip(tx);
+        });
+      });
+
+      // Direct Material Transfer Modal live stock preview + submit
+      const dtMatSel = root.querySelector('#stDtMatSelect');
+      const dtInfo = root.querySelector('#stDtStockInfo');
+      if (dtMatSel && dtInfo) {
+        dtMatSel.addEventListener('change', () => {
+          const opt = dtMatSel.options[dtMatSel.selectedIndex];
+          if (!opt || !opt.value) {
+            dtInfo.textContent = 'Select a material to see live available stock & Master Rate.';
+            return;
+          }
+          const avail = opt.getAttribute('data-avail') || '0';
+          const uom = opt.getAttribute('data-uom') || 'Nos';
+          const rate = opt.getAttribute('data-rate') || '0';
+          dtInfo.innerHTML = `Available Stock: <strong style="color:#2E7D46;">${esc(avail)} ${esc(uom)}</strong> &nbsp;|&nbsp; Master Rate: <strong>₹${esc(rate)}</strong>`;
+        });
+      }
+      const dtForm = root.querySelector('#stDirectTransferForm');
+      if (dtForm) {
+        dtForm.addEventListener('submit', async e => {
+          e.preventDefault();
+          const fd = new FormData(dtForm);
+          try {
+            const matId = String(fd.get('materialId') || '');
+            const qty = Number(fd.get('qty') || 0);
+            const mat = eng.getUnifiedMaterials().find(m => String(m.materialId) === matId);
+            if (!mat) throw new Error('Please select a valid material.');
+            const mode = String(fd.get('transferMode') || 'Direct Handover (Person / Dept)');
+            const txnType = mode.includes('Inter-Warehouse') ? 'TRANSFER_OUT' : 'MATERIAL_ISSUE';
+            const posted = eng.postTransaction({
+              type: txnType,
+              materialId: matId,
+              qty,
+              unitCost: Number(mat.standardCost || mat.rate || 0),
+              warehouse: String(fd.get('warehouse') || 'WH-01'),
+              destWarehouse: txnType === 'TRANSFER_OUT' ? String(fd.get('department') || 'Sub-Store') : '',
+              department: String(fd.get('department') || 'Production'),
+              receivedBy: String(fd.get('receivedBy') || '').trim(),
+              handedOverBy: String(fd.get('handedOverBy') || '').trim(),
+              vehicleRef: String(fd.get('vehicleRef') || '').trim(),
+              transferSlipNo: String(fd.get('transferSlipNo') || '').trim(),
+              transferMode: mode,
+              directTransfer: true,
+              remarks: String(fd.get('remarks') || '').trim()
+            }, user);
+            await persist('uws_store_ledger', 'ledger');
+            const modal = root.querySelector('#stDirectTransferModal');
+            if (modal) modal.style.display = 'none';
+            showToast(`Direct Transfer ${posted.transferSlipNo || posted.txnNo} posted (${fmtNum(qty)} ${mat.uom} to ${posted.receivedBy}).`, 'ok');
+            if (fd.get('printAfterSave') === 'on') printTransferSlip(posted);
+          } catch (err) { showToast(err.message, 'err'); }
+        });
+      }
+
       // Reverse Transaction buttons
       root.querySelectorAll('[data-reverse-txn]').forEach(btn => {
         btn.addEventListener('click', async () => {
@@ -7635,16 +8421,17 @@
             <div class="uws-st-subbar-left">
               <span class="uws-st-tag">CENTRAL STORE &amp; INVENTORY</span>
               <select id="stSubmodulePicker" class="uws-st-subpicker" aria-label="Select Store Submodule">
-                ${SUBMODULES.filter(s => ['command','material-master','gate-entry','inward','issue','reports'].includes(s.key) || s.key === activeSub).map(s => `<option value="${esc(s.key)}" ${s.key === activeSub ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}
+                ${SUBMODULES.filter(s => ['command','material-master','gate-entry','inward','issue','transfer-ledger','reports'].includes(s.key) || s.key === activeSub).map(s => `<option value="${esc(s.key)}" ${s.key === activeSub ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}
               </select>
             </div>
             <div class="uws-st-subbar-right">
-              <button type="button" class="uws-st-pill ${activeSub === 'command' ? 'active' : ''}" data-sub="command">Command Center</button>
-              <button type="button" class="uws-st-pill ${activeSub === 'live-stock' ? 'active' : ''}" data-sub="live-stock">Live Stock</button>
+              <button type="button" class="uws-st-pill" data-action="open-direct-transfer" style="background:#2E7D46;border-color:#2E7D46;color:#FFFFFF;font-weight:700;">+ Direct Transfer</button>
+              <button type="button" class="uws-st-pill ${activeSub === 'transfer-ledger' ? 'active' : ''}" data-sub="transfer-ledger">Transfer Ledger</button>
+              <button type="button" class="uws-st-pill ${activeSub === 'command' ? 'active' : ''}" data-sub="command">Command</button>
+              <button type="button" class="uws-st-pill ${activeSub === 'material-master' ? 'active' : ''}" data-sub="material-master">Material Master</button>
               <button type="button" class="uws-st-pill ${activeSub === 'inward' ? 'active' : ''}" data-sub="inward">Inward</button>
               <button type="button" class="uws-st-pill ${activeSub === 'issue' ? 'active' : ''}" data-sub="issue">Issue</button>
-              <button type="button" class="uws-st-pill ${activeSub === 'indent' ? 'active' : ''}" data-sub="indent">Indents</button>
-              <button type="button" class="uws-st-pill ${activeSub === 'traceability' ? 'active' : ''}" data-sub="traceability">Material 360</button>
+              <button type="button" class="uws-st-pill ${activeSub === 'reports' ? 'active' : ''}" data-sub="reports">PO Pending &amp; Reports</button>
               <span class="uws-st-role-chip">${esc(role)}</span>
             </div>
           </div>
@@ -7664,6 +8451,7 @@
           <div class="uws-st-main">
             ${renderBody(eng, user)}
           </div>
+          ${renderDirectTransferModal(eng, user)}
         </div>
       `;
       bindEvents();
@@ -15116,25 +15904,39 @@ window.addEventListener('message', function(ev) {
     }
   }
 
+  function invalidateCache() {
+    cache.materials = [];
+    cache.lastFetchedAt = 0;
+  }
+
   async function listMaterials(opts) {
     const o = opts || {};
-    let list = cache.materials;
+    // Always prioritize live Store Material Master so rate/GST edits reflect immediately in Purchase
+    let storeList = [];
+    if (global.__UWS_STORE_ENGINE_INST && typeof global.__UWS_STORE_ENGINE_INST.getUnifiedMaterials === 'function') {
+      storeList = global.__UWS_STORE_ENGINE_INST.getUnifiedMaterials().map(sanitizeMaterialRecord).filter(Boolean);
+    }
+    let list = storeList.length ? storeList : cache.materials;
     if (!list.length && (Date.now() - cache.lastFetchedAt > 15000)) {
       const remote = await fetchRelationalMaterials();
       if (remote && remote.length) list = remote;
-    }
-    if (!list.length && global.__UWS_STORE_ENGINE_INST && typeof global.__UWS_STORE_ENGINE_INST.getUnifiedMaterials === 'function') {
-      list = global.__UWS_STORE_ENGINE_INST.getUnifiedMaterials().map(sanitizeMaterialRecord).filter(Boolean);
     }
     if (o.activeOnly) list = list.filter(m => m.active !== false);
     return list;
   }
 
-  // Adapter for Purchase Desk screens (DB.getAll('items'))
+  // Adapter for Purchase Desk screens (DB.getAll('items')) — directly connects Material Master Rate & GST
   async function listMaterialsForPurchase(legacyFallback) {
     let list = await listMaterials({ activeOnly: false });
-    if (!list.length && Array.isArray(legacyFallback) && legacyFallback.length) {
-      list = legacyFallback.map(sanitizeMaterialRecord).filter(Boolean);
+    const legacyList = Array.isArray(legacyFallback) ? legacyFallback.map(sanitizeMaterialRecord).filter(Boolean) : [];
+    if (!list.length && legacyList.length) {
+      list = legacyList;
+    } else if (list.length && legacyList.length) {
+      // Merge any legacy items not yet in Store Material Master, while Store Material Master rate always wins
+      const seenCodes = new Set(list.map(m => normCode(m.code)));
+      legacyList.forEach(lm => {
+        if (!seenCodes.has(normCode(lm.code))) list.push(lm);
+      });
     }
     return list.map(m => ({
       id: m.id,
@@ -15151,8 +15953,12 @@ window.addEventListener('message', function(ev) {
       unit: m.uom,
       hsn: m.hsn,
       gst: m.gstRate,
+      gstRate: m.gstRate,
       rate: m.standardCost,
       standardCost: m.standardCost,
+      itemMasterPrice: m.standardCost,
+      standardPrice: m.standardCost,
+      defaultRate: m.standardCost,
       active: m.active !== false,
       _source: 'CENTRAL_MATERIAL_MASTER'
     }));
@@ -15165,6 +15971,7 @@ window.addEventListener('message', function(ev) {
     snapshotMaterial,
     runPurchaseItemToMaterialDryRun,
     fetchRelationalMaterials,
+    invalidateCache,
     listMaterials,
     listMaterialsForPurchase
   };
