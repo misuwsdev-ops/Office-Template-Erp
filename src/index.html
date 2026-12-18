@@ -2895,38 +2895,7 @@
           if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectWiperCompactChrome, { once: true });
         })();
       <\/script>`;
-      const bodyEnd = WIPER_SRCDOC.toLowerCase().lastIndexOf('<script>
-  (function attachIframeCtrlSGuards(){
-    function wireFrame(fr){
-      if(!fr || fr.__uwsGuardWired) return;
-      fr.__uwsGuardWired = true;
-      const bind = () => {
-        try {
-          const doc = fr.contentDocument || (fr.contentWindow && fr.contentWindow.document);
-          if(!doc) return;
-          const fn = function(e){
-            if((e.ctrlKey||e.metaKey) && e.key && e.key.toLowerCase()==='s'){
-              e.preventDefault();
-              if(typeof e.stopImmediatePropagation==='function') e.stopImmediatePropagation();
-              return false;
-            }
-          };
-          doc.addEventListener('keydown', fn, true);
-          if(fr.contentWindow) fr.contentWindow.addEventListener('keydown', fn, true);
-        } catch(_) {}
-      };
-      fr.addEventListener('load', bind);
-      bind();
-    }
-    document.querySelectorAll('iframe').forEach(wireFrame);
-    new MutationObserver(muts => {
-      muts.forEach(m => m.addedNodes.forEach(n => {
-        if(n && n.tagName === 'IFRAME') wireFrame(n);
-        if(n && n.querySelectorAll) n.querySelectorAll('iframe').forEach(wireFrame);
-      }));
-    }).observe(document.documentElement, { childList: true, subtree: true });
-  })();
-</script>
+      const bodyEnd = WIPER_SRCDOC.toLowerCase().lastIndexOf('</script>
 </body>');
       const __ssW = (window.__UWS_SEARCHABLE_SELECT_TAG || '') + (window.__UWS_UPLOAD_PREVIEW_MULTISELECT_TAG || '') + (window.__UWS_SMART_AUTOFILL_TAG || '');
       fw.srcdoc = bodyEnd >= 0 ? WIPER_SRCDOC.slice(0, bodyEnd) + bridgeScript + __ssW + WIPER_SRCDOC.slice(bodyEnd) : WIPER_SRCDOC + bridgeScript + __ssW;
